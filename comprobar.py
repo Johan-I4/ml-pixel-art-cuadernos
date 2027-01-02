@@ -1,6 +1,9 @@
 """Comprueba que cada cuaderno se pueda resolver con las soluciones que él mismo trae.
 
-Uso: python3 comprobar.py [cuaderno.ipynb ...]   (necesita numpy; matplotlib se sustituye)
+Uso: python3 comprobar.py [cuaderno.ipynb ...]   (matplotlib se sustituye)
+
+Necesita numpy y los paquetes que instale cada cuaderno: las líneas que empiezan
+con % o ! se saltan.
 
 Cada `nombre = ...` o `return ...` del cuaderno se cambia, en orden, por la línea
 que empieza igual en sus «Solución explicada». Imprime el código final y su huella,
@@ -17,6 +20,8 @@ import types
 from pathlib import Path
 from unittest.mock import MagicMock
 
+# Órdenes de Colab, como `%pip install` o `!nvidia-smi`: no son Python.
+ORDEN = re.compile(r"^ *[%!].*$", re.M)
 HUECO = re.compile(r"^( *)(\w+ = |return )\.\.\.$", re.M)
 
 
@@ -43,7 +48,8 @@ def resolver(cuaderno: Path) -> str:
     with contextlib.redirect_stdout(salida):
         for texto, tipo in textos:
             if tipo == "code":
-                exec(compile(HUECO.sub(llenar, texto), str(cuaderno), "exec"), espacio)
+                codigo = HUECO.sub(llenar, ORDEN.sub("", texto))
+                exec(compile(codigo, str(cuaderno), "exec"), espacio)
     return re.search(r"Código para la página: (\S+)", salida.getvalue())[1]
 
 
